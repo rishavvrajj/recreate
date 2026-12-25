@@ -18,9 +18,6 @@ export const metadata: Metadata = {
   title: "reverse-engineer",
   description:
     "I reverse‑engineer designs I like and rebuild them to learn. 19‑year‑old full‑stack developer using business analysis, product design, and engineering to craft simple, personal tools.",
-  icons: {
-    icon: "/favicon.png",
-  },
   openGraph: {
     type: "website",
     locale: "en_US",

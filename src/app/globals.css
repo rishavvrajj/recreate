@@ -27,13 +27,7 @@ body {
   font-family: "Satoshi", sans-serif;
 }
 
-.dot-grid {
-  --dot-color: rgba(0, 0, 0, 0.14);
-  background-image: radial-gradient(circle, var(--dot-color) 1px, transparent 1px);
-  background-size: 8px 8px;
-  background-repeat: repeat;
-}
-
-.dark .dot-grid {
-  --dot-color: rgba(255, 255, 255, 0.12);
+.header-fade {
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 97%);
+  mask-image: linear-gradient(to bottom, #000 45%, transparent 97%);
 }

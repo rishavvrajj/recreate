@@ -1,15 +1,9 @@
-import Card from '@/components/card'
-import ModeToggle from '@/components/mode-toggle'
+import Content from "@/components/content";
 
-function page() {
+export default function Page() {
   return (
-    <div className='relative min-h-screen flex items-center justify-center'>
-      <div className='fixed right-5 top-5 z-10'>
-        <ModeToggle />
-      </div>
-      <Card />
-    </div>
-  )
+    <main className="relative min-h-screen overflow-hidden bg-neutral-950">
+      <Content />
+    </main>
+  );
 }
-
-export default page
