@@ -3,7 +3,7 @@
 import { AVATAR_SHADOW, POPUP_SHADOW, POPUP_SHADOW_HOVER } from "@/lib/shadows";
 import { cn } from "@/lib/utils";
 import { MusicIcon, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, X } from "lucide-react";
-import { AnimatePresence, MotionConfig, motion, type Variants } from "motion/react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type Track = {
@@ -59,22 +59,6 @@ const LAYOUT_SPRING = {
     damping: 46,
     mass: 0.9,
 } as const;
-
-const playerStagger: Variants = {
-    hidden: {},
-    show: {
-        transition: { delayChildren: 0.12, staggerChildren: 0.05 },
-    },
-};
-
-const playerItem: Variants = {
-    hidden: { opacity: 0, y: 8 },
-    show: {
-        opacity: 1,
-        y: 0,
-        transition: { duration: 0.3, ease: "easeOut" },
-    },
-};
 
 const SKIP_BUTTON_CLASS =
     "inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-neutral-400 transition-colors duration-200 hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:pointer-events-none disabled:opacity-40";
@@ -238,94 +222,168 @@ export default function MusicButton() {
 
     const progressPercent = (progress / currentDuration) * 100;
 
+    const pillLabel = currentTrack
+        ? `Play ${currentTrack.title} by ${currentTrack.artist}`
+        : isLoadingTracks
+          ? "Loading music"
+          : "No tracks available";
+
     return (
         <MotionConfig reducedMotion="user">
             <div className="flex h-full w-full items-center justify-center px-4">
                 <audio ref={audioRef} preload="none" />
-                {isOpen ? (
+                <motion.div
+                    layout
+                    transition={LAYOUT_SPRING}
+                    whileTap={isOpen ? undefined : { scale: 0.985 }}
+                    onClick={() => {
+                        if (isOpen) {
+                            closeCard();
+                        } else {
+                            openCard();
+                        }
+                    }}
+                    role={isOpen ? undefined : "button"}
+                    tabIndex={isOpen ? undefined : 0}
+                    aria-label={isOpen ? undefined : pillLabel}
+                    aria-haspopup={isOpen ? undefined : "dialog"}
+                    aria-expanded={isOpen ? undefined : false}
+                    onKeyDown={(event) => {
+                        if (isOpen) return;
+                        if (event.key !== "Enter" && event.key !== " ") return;
+                        event.preventDefault();
+                        openCard();
+                    }}
+                    className={cn(
+                        "group relative flex w-full max-w-sm cursor-pointer flex-col overflow-hidden bg-neutral-900 text-left text-neutral-100",
+                        POPUP_SHADOW,
+                        "transition-[background-color,box-shadow,border-radius] duration-300 ease-out",
+                        "hover:bg-neutral-800/80",
+                        POPUP_SHADOW_HOVER,
+                        isOpen
+                            ? "gap-5 rounded-4xl p-5"
+                            : "rounded-[3rem] p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-950",
+                    )}
+                >
                     <motion.div
-                        key="player"
-                        layoutId="music-card"
+                        layout="position"
                         transition={LAYOUT_SPRING}
-                        onClick={closeCard}
-                        className={cn(
-                            "relative flex w-full max-w-sm cursor-pointer flex-col gap-5 rounded-4xl bg-neutral-900 p-5 text-left text-neutral-100",
-                            POPUP_SHADOW,
-                            "transition-[background-color,box-shadow] duration-300 ease-out",
-                            "hover:bg-neutral-800/80",
-                            POPUP_SHADOW_HOVER,
-                        )}
+                        className="flex min-w-0 items-center gap-4"
                     >
-                        <motion.button
-                            type="button"
+                        <motion.span
+                            layout="position"
+                            transition={LAYOUT_SPRING}
+                            className={cn(
+                                "relative size-16 shrink-0 overflow-hidden bg-neutral-800 transition-[border-radius] duration-300 ease-out",
+                                isOpen ? "rounded-2xl" : "rounded-[2rem]",
+                                AVATAR_SHADOW,
+                            )}
+                        >
+                            {currentTrack?.src ? (
+                                <img
+                                    src={currentTrack.src}
+                                    alt=""
+                                    draggable={false}
+                                    className={cn(
+                                        "h-full w-full object-cover transition-transform duration-500 ease-out",
+                                        !isOpen && "group-hover:scale-[1.06]",
+                                    )}
+                                />
+                            ) : (
+                                <span className="flex h-full w-full items-center justify-center text-neutral-500">
+                                    <MusicIcon size={22} strokeWidth={2} aria-hidden="true" />
+                                </span>
+                            )}
+                        </motion.span>
+
+                        <motion.span
+                            layout="position"
+                            transition={LAYOUT_SPRING}
+                            className="flex min-w-0 flex-col"
+                        >
+                            <span className="truncate text-xl font-bold leading-7 tracking-tight text-white">
+                                {currentTrack?.title ?? (isLoadingTracks ? "Loading…" : "No tracks available")}
+                            </span>
+                            <span className="truncate text-[15px] leading-5 text-neutral-400">
+                                {currentTrack?.artist ?? (isLoadingTracks ? "Fetching tracks" : "")}
+                            </span>
+                        </motion.span>
+
+                        <motion.div
+                            layout
+                            transition={LAYOUT_SPRING}
+                            role={isOpen ? "button" : undefined}
+                            tabIndex={isOpen ? 0 : -1}
+                            aria-label={isOpen ? "Close profile card" : undefined}
                             onClick={(event) => {
+                                if (!isOpen) return;
                                 event.stopPropagation();
                                 closeCard();
                             }}
-                            aria-label="Close profile card"
-                            initial={{ opacity: 0, scale: 0.8 }}
-                            animate={{
-                                opacity: 1,
-                                scale: 1,
-                                transition: {
-                                    delay: 0.14,
-                                    type: "spring",
-                                    stiffness: 700,
-                                    damping: 53,
-                                    mass: 1,
-                                },
+                            onKeyDown={(event) => {
+                                if (!isOpen) return;
+                                if (event.key !== "Enter" && event.key !== " ") return;
+                                event.preventDefault();
+                                event.stopPropagation();
+                                closeCard();
                             }}
-                            whileHover={{ scale: 1.06 }}
-                            whileTap={{ scale: 0.94 }}
+                            whileHover={isOpen ? { scale: 1.06 } : undefined}
+                            whileTap={isOpen ? { scale: 0.94 } : undefined}
                             className={cn(
-                                "absolute right-5 top-5 z-10 inline-flex size-8 cursor-pointer items-center justify-center rounded-full bg-white/[0.06] text-neutral-300 transition-colors duration-200 hover:bg-white/[0.1] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70",
+                                "ml-auto inline-flex shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-neutral-300 transition-colors duration-200 hover:bg-white/[0.1] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70",
                                 POPUP_SHADOW,
+                                isOpen
+                                    ? "size-8 cursor-pointer self-start"
+                                    : "pointer-events-none size-11 self-center group-hover:bg-white/[0.1] group-hover:text-white",
                             )}
                         >
-                            <X size={16} strokeWidth={2.25} aria-hidden="true" />
-                        </motion.button>
-
-                        <motion.div
-                            variants={playerStagger}
-                            initial="hidden"
-                            animate="show"
-                            className="flex flex-col gap-5"
-                        >
-                            <motion.div
-                                variants={playerItem}
-                                className="flex min-w-0 items-center gap-4 pr-10"
-                            >
-                                <span
-                                    className={cn(
-                                        "relative size-16 shrink-0 overflow-hidden rounded-2xl bg-neutral-800",
-                                        AVATAR_SHADOW,
-                                    )}
-                                >
-                                    {currentTrack?.src ? (
-                                        <img
-                                            src={currentTrack.src}
-                                            alt=""
-                                            draggable={false}
-                                            className="h-full w-full object-cover"
-                                        />
+                            <span className="relative flex size-[18px] items-center justify-center">
+                                <AnimatePresence initial={false}>
+                                    {isOpen ? (
+                                        <motion.span
+                                            key="close"
+                                            initial={{ opacity: 0, scale: 0.5, rotate: -45 }}
+                                            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                                            exit={{ opacity: 0, scale: 0.5, rotate: 45 }}
+                                            transition={{ duration: 0.18, ease: "easeOut" }}
+                                            className="absolute inset-0 flex items-center justify-center"
+                                        >
+                                            <X size={16} strokeWidth={2.25} aria-hidden="true" />
+                                        </motion.span>
                                     ) : (
-                                        <span className="flex h-full w-full items-center justify-center text-neutral-500">
-                                            <MusicIcon size={22} strokeWidth={2} aria-hidden="true" />
-                                        </span>
+                                        <motion.span
+                                            key="music"
+                                            initial={{ opacity: 0, scale: 0.5, rotate: 45 }}
+                                            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                                            exit={{ opacity: 0, scale: 0.5, rotate: -45 }}
+                                            transition={{ duration: 0.18, ease: "easeOut" }}
+                                            className="absolute inset-0 flex items-center justify-center"
+                                        >
+                                            <MusicIcon size={18} strokeWidth={2} aria-hidden="true" />
+                                        </motion.span>
                                     )}
-                                </span>
-                                <span className="flex min-w-0 flex-col">
-                                    <span className="truncate text-xl font-bold leading-7 tracking-tight text-white">
-                                        {currentTrack?.title ?? (isLoadingTracks ? "Loading…" : "No tracks available")}
-                                    </span>
-                                    <span className="truncate text-[15px] leading-5 text-neutral-400">
-                                        {currentTrack?.artist ?? (isLoadingTracks ? "Fetching tracks" : "")}
-                                    </span>
-                                </span>
-                            </motion.div>
+                                </AnimatePresence>
+                            </span>
+                        </motion.div>
+                    </motion.div>
 
+                    <AnimatePresence initial={false} mode="popLayout">
+                        {isOpen && (
                             <motion.div
-                                variants={playerItem}
+                                key="player-controls"
+                                layout
+                                transition={LAYOUT_SPRING}
+                                initial={{ opacity: 0, y: 8 }}
+                                animate={{
+                                    opacity: 1,
+                                    y: 0,
+                                    transition: { delay: 0.12, duration: 0.3, ease: "easeOut" },
+                                }}
+                                exit={{
+                                    opacity: 0,
+                                    y: 8,
+                                    transition: { duration: 0.14, ease: "easeOut" },
+                                }}
                                 onClick={(event) => event.stopPropagation()}
                                 className="flex cursor-default flex-col gap-4"
                             >
@@ -351,7 +409,7 @@ export default function MusicButton() {
                                             onChange={(event) => setProgress(Number(event.target.value))}
                                             aria-label="Seek"
                                             aria-valuetext={`${formatTime(progress)} of ${formatTime(currentDuration)}`}
-                                            className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent focus-visible:outline-none [&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-thumb]:-mt-[3px] [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-[0_0_0_1px_rgba(0,0,0,0.25)] [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:duration-200 [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-track]:bg-transparent [&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:transition-transform"
+                                            className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent focus-visible:outline-none [&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-thumb]:-mt-[3px] [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-[0_0_0_1px_rgba(0,0,0,0.25)] [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:duration-200 [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-track]:bg-transparent [&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-white"
                                         />
                                     </div>
                                     <div className="flex items-center justify-between text-xs font-medium tabular-nums text-neutral-400">
@@ -469,73 +527,9 @@ export default function MusicButton() {
                                     </motion.button>
                                 </div>
                             </motion.div>
-                        </motion.div>
-                    </motion.div>
-                ) : (
-                    <motion.button
-                        key="pill"
-                        layoutId="music-card"
-                        transition={LAYOUT_SPRING}
-                        onClick={openCard}
-                        type="button"
-                        aria-label={
-                            currentTrack
-                                ? `Play ${currentTrack.title} by ${currentTrack.artist}`
-                                : isLoadingTracks
-                                  ? "Loading music"
-                                  : "No tracks available"
-                        }
-                        whileTap={{ scale: 0.985 }}
-                        className={cn(
-                            "group flex w-full max-w-sm cursor-pointer items-center justify-between gap-4 rounded-full bg-neutral-900 p-4 text-left text-neutral-100",
-                            POPUP_SHADOW,
-                            "transition-[background-color,box-shadow] duration-300 ease-out",
-                            "hover:bg-neutral-800/80",
-                            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-950",
-                            POPUP_SHADOW_HOVER,
                         )}
-                    >
-                        <span className="flex min-w-0 items-center gap-4">
-                            <span
-                                className={cn(
-                                    "relative size-16 shrink-0 overflow-hidden rounded-full bg-neutral-800",
-                                    AVATAR_SHADOW,
-                                )}
-                            >
-                                {currentTrack?.src ? (
-                                    <img
-                                        src={currentTrack.src}
-                                        alt=""
-                                        draggable={false}
-                                        className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
-                                    />
-                                ) : (
-                                    <span className="flex h-full w-full items-center justify-center text-neutral-500">
-                                        <MusicIcon size={22} strokeWidth={2} aria-hidden="true" />
-                                    </span>
-                                )}
-                            </span>
-                            <span className="flex min-w-0 flex-col">
-                                <span className="truncate text-xl font-bold leading-7 tracking-tight text-white">
-                                    {currentTrack?.title ?? (isLoadingTracks ? "Loading…" : "No tracks available")}
-                                </span>
-                                <span className="truncate text-[15px] leading-5 text-neutral-400">
-                                    {currentTrack?.artist ?? (isLoadingTracks ? "Fetching tracks" : "")}
-                                </span>
-                            </span>
-                        </span>
-
-                        <span
-                            aria-hidden="true"
-                            className={cn(
-                                "inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-neutral-300 transition-colors duration-300 group-hover:bg-white/[0.1] group-hover:text-white",
-                                POPUP_SHADOW,
-                            )}
-                        >
-                            <MusicIcon size={18} strokeWidth={2} />
-                        </span>
-                    </motion.button>
-                )}
+                    </AnimatePresence>
+                </motion.div>
             </div>
         </MotionConfig>
     );
