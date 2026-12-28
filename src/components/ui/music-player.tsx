@@ -2,6 +2,13 @@
 
 import { AVATAR_SHADOW, POPUP_SHADOW, POPUP_SHADOW_HOVER } from "@/lib/shadows";
 import { LAYOUT_SPRING } from "@/lib/motion";
+import {
+    CARD_CLOSED_HOVER,
+    CARD_RADIUS_CLOSED,
+    CARD_RADIUS_OPEN,
+    CARD_SURFACE,
+    CARD_TRANSITION,
+} from "@/lib/surfaces";
 import { cn } from "@/lib/utils";
 import { MusicIcon, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, X } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
@@ -232,14 +239,19 @@ export function MusicPlayer() {
                     aria-expanded={isOpen ? undefined : false}
                     onKeyDown={handlePillKeyDown}
                     className={cn(
-                        "group relative flex w-full max-w-sm cursor-pointer flex-col overflow-hidden bg-white text-left text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100",
+                        "group relative flex w-full max-w-sm cursor-pointer flex-col overflow-hidden text-left",
+                        CARD_SURFACE,
                         POPUP_SHADOW,
-                        "transition-[background-color,box-shadow,border-radius] duration-300 ease-out",
-                        "hover:bg-neutral-100 dark:hover:bg-neutral-800/80",
-                        POPUP_SHADOW_HOVER,
+                        CARD_TRANSITION,
                         isOpen
-                            ? "gap-5 rounded-4xl p-5 @max-[340px]:gap-4 @max-[340px]:p-4"
-                            : "rounded-[3rem] p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-50 dark:focus-visible:ring-white/70 dark:focus-visible:ring-offset-neutral-950",
+                            ? [CARD_RADIUS_OPEN, "gap-5 p-5 @max-[340px]:gap-4 @max-[340px]:p-4"]
+                            : [
+                                  CARD_RADIUS_CLOSED,
+                                  "p-4",
+                                  CARD_CLOSED_HOVER,
+                                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-50 dark:focus-visible:ring-white/70 dark:focus-visible:ring-offset-neutral-950",
+                                  POPUP_SHADOW_HOVER,
+                              ],
                     )}
                 >
                     <motion.div
@@ -260,6 +272,8 @@ export function MusicPlayer() {
                                 <img
                                     src={currentTrack.src}
                                     alt=""
+                                    width={100}
+                                    height={100}
                                     draggable={false}
                                     className={cn(
                                         "h-full w-full object-cover transition-transform duration-500 ease-out",
@@ -372,7 +386,7 @@ export function MusicPlayer() {
                                         disabled={!currentTrack?.previewUrl}
                                         whileHover={{ scale: 1.05 }}
                                         whileTap={{ scale: 0.95 }}
-                                        className="inline-flex size-12 cursor-pointer items-center justify-center rounded-full bg-neutral-900 text-neutral-50 transition-colors duration-200 hover:bg-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-50 disabled:cursor-default disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-950 dark:hover:bg-white dark:focus-visible:ring-white/70 dark:focus-visible:ring-offset-neutral-900"
+                                        className="inline-flex size-12 cursor-pointer items-center justify-center rounded-full bg-neutral-950 text-white transition-colors duration-200 hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-50 disabled:cursor-default disabled:opacity-50 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-100 dark:focus-visible:ring-white/70 dark:focus-visible:ring-offset-neutral-900"
                                     >
                                         <AnimatedIcon
                                             active={isPlaying}

@@ -135,6 +135,8 @@ export function ProfileCard() {
                             <img
                                 src={profile.coverSrc}
                                 alt=""
+                                width={2056}
+                                height={765}
                                 draggable={false}
                                 className="header-fade h-full w-full object-cover object-right"
                             />
@@ -164,6 +166,8 @@ export function ProfileCard() {
                                 <img
                                     src={profile.src}
                                     alt={isOpen ? `${profile.title} profile` : ""}
+                                    width={256}
+                                    height={256}
                                     draggable={false}
                                     className={cn(
                                         "h-full w-full object-cover transition-transform duration-500 ease-out",
@@ -284,7 +288,7 @@ export function ProfileCard() {
                             }}
                             whileHover={{ scale: 1.06 }}
                             whileTap={{ scale: 0.94 }}
-                            className="absolute right-4 top-4 z-30 inline-flex size-10 items-center justify-center rounded-full bg-white text-neutral-950 shadow-[0_0_0_1px_rgba(0,0,0,0.08),0_4px_10px_-4px_rgba(0,0,0,0.25)] transition-shadow duration-200 hover:shadow-[0_0_0_1px_rgba(0,0,0,0.14),0_6px_14px_-4px_rgba(0,0,0,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:bg-neutral-900 dark:text-neutral-100 dark:shadow-[0_0_0_1px_rgba(255,255,255,0.12),0_4px_10px_-4px_rgba(0,0,0,0.45)] dark:hover:shadow-[0_0_0_1px_rgba(255,255,255,0.24),0_6px_14px_-4px_rgba(0,0,0,0.55)] dark:focus-visible:ring-white/80 dark:focus-visible:ring-offset-neutral-900"
+                            className="absolute right-4 top-4 z-30 inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-white text-neutral-950 shadow-[0_0_0_1px_rgba(0,0,0,0.08),0_4px_10px_-4px_rgba(0,0,0,0.25)] transition-shadow duration-200 hover:shadow-[0_0_0_1px_rgba(0,0,0,0.14),0_6px_14px_-4px_rgba(0,0,0,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:bg-neutral-900 dark:text-neutral-100 dark:shadow-[0_0_0_1px_rgba(255,255,255,0.12),0_4px_10px_-4px_rgba(0,0,0,0.45)] dark:hover:shadow-[0_0_0_1px_rgba(255,255,255,0.24),0_6px_14px_-4px_rgba(0,0,0,0.55)] dark:focus-visible:ring-white/80 dark:focus-visible:ring-offset-neutral-900"
                         >
                             <X size={18} strokeWidth={2.25} aria-hidden="true" />
                         </motion.button>
