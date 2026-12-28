@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+/* Theme tokens for the component library. */
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
@@ -10,7 +12,6 @@
 .dark {
   --background: var(--color-neutral-950);
   --foreground: var(--color-neutral-50);
-  --line: var(--color-neutral-800);
 }
 
 @theme inline {
@@ -18,7 +19,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-inter);
   --font-display: var(--font-manrope);
-  --color-line: var(--color-neutral-200);
 }
 
 body {
