@@ -3,6 +3,8 @@ import { MusicPlayer } from "@/components/ui/music-player";
 import { TrackMenu } from "@/components/ui/track-menu";
 import { Calendar } from "@/components/ui/calendar";
 import { ContactDock } from "@/components/ui/contact-dock";
+import { ReactionBar } from "@/components/ui/reaction-bar";
+import { TagCombobox } from "@/components/ui/tag-combobox";
 
 /**
  * Largest footprint (in px) of a component's expanded surface. The preview tile
@@ -50,5 +52,19 @@ export const registry: LibraryComponent[] = [
         description: "A creator contact dock with verified profile, rating, like button and quick actions.",
         component: ContactDock,
         frame: { maxWidth: 384, maxHeight: 180 },
+    },
+    {
+        id: "reaction-bar",
+        name: "ReactionBar",
+        description: "A video action bar with a combined like/dislike pill, share, bookmark and more menu.",
+        component: ReactionBar,
+        frame: { maxWidth: 384, maxHeight: 112 },
+    },
+    {
+        id: "tag-combobox",
+        name: "TagCombobox",
+        description: "A tag input with removable chips, live suggestions, loading state and keyboard navigation.",
+        component: TagCombobox,
+        frame: { maxWidth: 384, maxHeight: 232 },
     },
 ];
