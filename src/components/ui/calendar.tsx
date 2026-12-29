@@ -20,10 +20,14 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
     useCallback,
     useEffect,
+    useLayoutEffect,
     useRef,
     useState,
     type RefObject,
 } from "react";
+
+const useIsomorphicLayoutEffect =
+    typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const CELL_COUNT = 42;
@@ -215,7 +219,7 @@ type DateCardProps = {
 };
 
 export function DateCard({ value, onOpen, buttonRef }: DateCardProps) {
-    const date = value ?? new Date();
+    const date = value ?? new Date(2000, 0, 1);
     const eyebrow = value ? getOccasion(value) : "Calendar";
 
     return (
@@ -457,12 +461,16 @@ export function DatePickerPanel({
 }
 
 export function Calendar() {
-    const [selectedDate, setSelectedDate] = useState<Date | null>(() => new Date());
+    const [selectedDate, setSelectedDate] = useState<Date | null>(null);
     const [isOpen, setIsOpen] = useState(false);
     const [highlightReady, setHighlightReady] = useState(false);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
     const restoreFocusRef = useRef(false);
+
+    useIsomorphicLayoutEffect(() => {
+        setSelectedDate((current) => current ?? new Date());
+    }, []);
 
     const openPicker = useCallback(() => {
         restoreFocusRef.current = false;
