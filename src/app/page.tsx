@@ -1,7 +1,9 @@
+import type { CSSProperties } from "react";
 import { ArrowDown, Layers } from "lucide-react";
 import { registry } from "@/lib/registry";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { CONTROL_SHADOW, CONTROL_SHADOW_HOVER, POPUP_SHADOW } from "@/lib/shadows";
+import { cn } from "@/lib/utils";
 
 const studyCount = String(registry.length).padStart(2, "0");
 
@@ -57,9 +59,15 @@ export default function Page() {
           id="library"
           className="mx-auto grid w-full max-w-3xl scroll-mt-8 grid-cols-1 items-start gap-4 sm:gap-5 xl:max-w-none xl:grid-cols-2"
         >
-          {registry.map((item, index) => {
+          {registry.map((item) => {
             const Component = item.component;
             const titleId = `${item.id}-title`;
+            const frameStyle = item.frame
+              ? ({
+                  "--frame-max-w": `${item.frame.maxWidth}px`,
+                  "--frame-max-h": `${item.frame.maxHeight}px`,
+                } as CSSProperties)
+              : undefined;
 
             return (
               <section
@@ -68,7 +76,13 @@ export default function Page() {
                 aria-labelledby={titleId}
                 className="flex scroll-mt-8 flex-col rounded-3xl"
               >
-                <div className="@container relative mt-4 flex h-[30rem] w-full items-center justify-center overflow-hidden rounded-2xl bg-neutral-200 p-4 ring-1 ring-inset ring-neutral-950/5 [transform:translateZ(0)] dark:bg-neutral-950/80 dark:ring-white/10 sm:aspect-[4/3] sm:h-auto sm:p-6">
+                {/* The 4:3 stage is the baseline; it only grows when a component's declared frame needs more room. */}
+                <div
+                  style={frameStyle}
+                  className={cn(
+                    "@container relative mt-4 flex h-[30rem] w-full min-h-[calc(var(--frame-max-h,0px)+2rem)] items-center justify-center overflow-hidden rounded-2xl bg-neutral-200 p-4 ring-1 ring-inset ring-neutral-950/5 [transform:translateZ(0)] dark:bg-neutral-950/80 dark:ring-white/10 sm:aspect-[4/3] sm:h-auto sm:min-h-[calc(var(--frame-max-h,0px)+3rem)] sm:min-w-[min(100%,calc(var(--frame-max-w,0px)+3rem))] sm:p-6",
+                  )}
+                >
                   <Component />
                 </div>
               </section>

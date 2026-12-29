@@ -194,7 +194,7 @@ export function MusicPlayer() {
         toggleShuffle,
         toggleRepeat,
         stop,
-    } = useTrackPlayer(isOpen);
+    } = useTrackPlayer();
 
     const openCard = useCallback(() => setIsOpen(true), []);
     const closeCard = useCallback(() => {
@@ -226,7 +226,7 @@ export function MusicPlayer() {
     return (
         <MotionConfig reducedMotion="user">
             <div className="@container flex h-full w-full items-center justify-center px-2 sm:px-4">
-                <audio ref={audioRef} preload="none" />
+                <audio ref={audioRef} preload="metadata" />
                 <motion.div
                     layout
                     transition={LAYOUT_SPRING}
@@ -383,7 +383,7 @@ export function MusicPlayer() {
                                         type="button"
                                         onClick={togglePlay}
                                         aria-label={isPlaying ? "Pause" : "Play"}
-                                        disabled={!currentTrack?.previewUrl}
+                                        disabled={!currentTrack?.audioUrl}
                                         whileHover={{ scale: 1.05 }}
                                         whileTap={{ scale: 0.95 }}
                                         className="inline-flex size-12 cursor-pointer items-center justify-center rounded-full bg-neutral-950 text-white transition-colors duration-200 hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-50 disabled:cursor-default disabled:opacity-50 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-100 dark:focus-visible:ring-white/70 dark:focus-visible:ring-offset-neutral-900"
