@@ -42,7 +42,7 @@ export const metadata: Metadata = {
     description:
       "I reverse‑engineer designs I like and rebuild them to learn. 19‑year‑old full‑stack developer using business analysis, product design, and engineering to craft simple, personal tools.",
     images: ["/openGraph.png"],
-    creator: "@rishavvrajj", // update if you have a different handle
+    creator: "@rishavvrajj",
   },
   keywords: [
     "Rishav Raj",

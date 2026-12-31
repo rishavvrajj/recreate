@@ -1,7 +1,8 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { FaDiscord, FaLinkedinIn, FaXTwitter } from "react-icons/fa6";
-import { registry } from "@/lib/registry";
 import { HeroThemeToggle } from "@/components/ui/hero-theme-toggle";
+import { PREVIEW_DECOR } from "@/components/home/hero-doodles";
+import { registry } from "@/lib/registry";
 import { cn } from "@/lib/utils";
 
 const X_URL = "https://x.com/rishavvrajj";
@@ -12,93 +13,9 @@ const SOCIALS = [
   { label: "Discord", href: "https://discord.gg/9gGHVephBk", Icon: FaDiscord },
 ];
 
-/* ------------------------------------------------------------------ */
-/* Hand-drawn margin notes                                             */
-/* ------------------------------------------------------------------ */
-
-function ArrowDoodle({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 52 28"
-      fill="none"
-      aria-hidden="true"
-      className={cn("pointer-events-none absolute text-neutral-500/80", className)}
-    >
-      <path
-        d="M3 23C12 14 26 7 45 9"
-        stroke="currentColor"
-        strokeWidth="1.1"
-        strokeLinecap="round"
-      />
-      <path
-        d="m39 4 6.5 5-6 5.5"
-        stroke="currentColor"
-        strokeWidth="1.1"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function CrownDoodle({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 36 28"
-      fill="none"
-      aria-hidden="true"
-      className={cn("pointer-events-none absolute text-neutral-500/80", className)}
-    >
-      <path
-        d="M6.5 20.5 3.5 8l8 6L18.5 4l7 10 8-6-3 12.5h-24Z"
-        stroke="currentColor"
-        strokeWidth="1.1"
-        strokeLinejoin="round"
-      />
-      <path d="M9 24.5h18" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function EllipseDoodle({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 164 64"
-      fill="none"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-      className={cn("pointer-events-none absolute text-neutral-500/80", className)}
-    >
-      <path
-        d="M92 4c31-3 60 8 65 26 5 18-27 30-72 31C39 62 6 53 4 36 2 20 30 8 75 6c18-.8 35 .8 48 5"
-        stroke="currentColor"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Decoration keyed by study id                                        */
-/* ------------------------------------------------------------------ */
-
-const PREVIEW_DECOR: Record<string, ReactNode> = {
-  "contact-dock": (
-    <>
-      <CrownDoodle className="-top-8 left-1/2 hidden h-6 w-8 -translate-x-1/2 xl:block" />
-      <ArrowDoodle className="-left-[38px] top-[calc(50%_-_3rem)] hidden h-5 w-9 -translate-y-1/2 xl:block" />
-    </>
-  ),
-  "reaction-bar": (
-    <EllipseDoodle className="left-1 top-1/2 hidden h-[4.25rem] w-[10.5rem] -translate-y-[62%] -rotate-[9deg] xl:block" />
-  ),
-};
-
 export default function Page() {
   return (
     <main className="relative flex min-h-screen flex-col overflow-x-clip bg-background">
-      {/* Backdrop: paper grain in dark mode. */}
       <div
         aria-hidden="true"
         className="grain pointer-events-none absolute inset-0 hidden opacity-[0.045] mix-blend-soft-light dark:block"
@@ -149,7 +66,6 @@ export default function Page() {
               <span className="whitespace-nowrap">
                 them.
                 <span className="mx-[0.2em] inline-block h-[0.9em] w-[1.16em] translate-y-[0.08em] overflow-hidden rounded-[0.22em] align-middle shadow-[0_8px_18px_-8px_rgba(0,0,0,0.45)] ring-1 ring-black/[0.08] dark:ring-white/15">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/rishav-cta.png"
                     alt=""
@@ -176,9 +92,6 @@ export default function Page() {
               const Component = item.preview ?? item.component;
               const labelOnRight = index % 2 === 1;
               const titleId = `${item.id}-title`;
-              // Every preview lives in a slot sized to the component's largest
-              // state, so opening, closing or expanding a component never
-              // changes the height or width of the page.
               const frameStyle = {
                 "--frame-max-w": `${item.frame?.maxWidth ?? 384}px`,
                 "--frame-max-h": `${item.frame?.maxHeight ?? 112}px`,

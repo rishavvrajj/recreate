@@ -1,8 +1,3 @@
-/**
- * Shared surface tokens for expandable showcase cards.
- * Used by MusicPlayer (reference) and Calendar so both animate between
- * the same pill radius when closed and card radius when open.
- */
 export const CARD_SURFACE =
   "bg-white text-neutral-950 dark:bg-neutral-900 dark:text-neutral-100";
 
