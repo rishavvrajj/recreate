@@ -2,6 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+/** Checks whether the media server supports HTTP range requests (Accept-Ranges). */
+async function probeRangeSupport(src: string): Promise<boolean> {
+    try {
+        const response = await fetch(src, { method: "GET", headers: { Range: "bytes=0-0" } });
+        return response.status === 206 || /content-range/i.test(response.headers.get("content-range") ?? "");
+    } catch {
+        return false;
+    }
+}
+
 export const PLAYBACK_VOLUME = 0.5;
 
 export type TrackMeta = {
@@ -113,16 +123,29 @@ function wrapIndex(index: number, length: number) {
  * Owns full-length audio playback, real-time progress, seeking, shuffle and
  * repeat state for the music player.
  */
-export function useTrackPlayer() {
+export function useTrackPlayer(options: { initialIndex?: number; initialProgress?: number } = {}) {
+    const { initialIndex = 0, initialProgress = 0 } = options;
     const { tracks, isLoadingTracks } = useTrackCatalog();
-    const [currentIndex, setCurrentIndex] = useState(0);
+    const [currentIndex, setCurrentIndex] = useState(initialIndex);
     const [isPlaying, setIsPlaying] = useState(false);
-    const [progress, setProgress] = useState(0);
+    const [progress, setProgress] = useState(initialProgress);
     const [duration, setDuration] = useState(0);
     const [shuffleOn, setShuffleOn] = useState(true);
     const [repeatOn, setRepeatOn] = useState(false);
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const autoPlayRef = useRef(false);
+    const pendingInitialProgressRef = useRef(initialProgress);
+    // True while a scrubber drag or a seek is in flight: timeupdate-driven
+    // progress updates are ignored until the seek settles.
+    const isSeekingRef = useRef(false);
+    // Seek requested before the media element was ready; applied once the
+    // media can play (canplay/loadedmetadata).
+    const pendingSeekRef = useRef<number | null>(null);
+    // Result of the Accept-Ranges probe for the current source.
+    const rangeSupportRef = useRef<boolean | null>(null);
+    // Coalesces rapid seek previews onto animation frames.
+    const pendingPreviewRef = useRef<number | null>(null);
+    const previewFrameRef = useRef<number | null>(null);
 
     const currentTrack = tracks[Math.min(currentIndex, Math.max(0, tracks.length - 1))];
     const currentSource = currentTrack?.audioUrl ?? currentTrack?.previewUrl;
@@ -140,6 +163,100 @@ export function useTrackPlayer() {
         void audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
     }, []);
 
+    const clampSeekValue = useCallback(
+        (value: number) => {
+            const audio = audioRef.current;
+            let max = value;
+            if (audio && Number.isFinite(audio.duration) && audio.duration > 0) {
+                max = audio.duration;
+            } else if (duration > 0) {
+                max = duration;
+            }
+            return Math.min(Math.max(0, value), Math.max(0, max || value));
+        },
+        [duration],
+    );
+
+    // A seek can be applied once the media element knows the duration.
+    // Sources that don't support range requests (Accept-Ranges) can only
+    // seek within already-buffered data.
+    const isMediaReady = useCallback((audio: HTMLAudioElement) => {
+        if (!Number.isFinite(audio.duration) || audio.duration <= 0) return false;
+        if (rangeSupportRef.current === true) return true;
+        return audio.readyState >= 1;
+    }, []);
+
+    // UI-only seek preview used while the scrubber is being dragged: only
+    // move the slider, never touch the audio element.
+    const previewSeek = useCallback(
+        (value: number) => {
+            isSeekingRef.current = true;
+            // Coalesce rapid input events onto the next animation frame.
+            pendingPreviewRef.current = clampSeekValue(value);
+            if (previewFrameRef.current === null) {
+                previewFrameRef.current = requestAnimationFrame(() => {
+                    previewFrameRef.current = null;
+                    if (pendingPreviewRef.current !== null) {
+                        setProgress(pendingPreviewRef.current);
+                        pendingPreviewRef.current = null;
+                    }
+                });
+            }
+        },
+        [clampSeekValue],
+    );
+
+    // Apply a seek: wait for the media to be ready, then pause, set
+    // currentTime and resume playback only after "seeked".
+    const seek = useCallback(
+        (value: number) => {
+            const audio = audioRef.current;
+            if (!audio) return;
+            const next = clampSeekValue(value);
+            // Optimistically reflect the requested position in the UI.
+            setProgress(next);
+            // Wait for the media to be ready: duration known, and for
+            // sources without range-request support, buffered data.
+            if (!isMediaReady(audio)) {
+                pendingSeekRef.current = next;
+                isSeekingRef.current = true;
+                return;
+            }
+            if (audio.currentTime === next) {
+                isSeekingRef.current = false;
+                return;
+            }
+            // Pause so the old playback doesn't overlap/glitch, then seek.
+            // Resume only after the browser fires "seeked".
+            const wasPlaying = !audio.paused && !audio.ended;
+            try {
+                audio.pause();
+            } catch {
+                // Ignore; the seek below still applies.
+            }
+            try {
+                audio.currentTime = next;
+            } catch {
+                // Setting currentTime failed (e.g. media not ready in time);
+                // there will be no "seeked", so settle immediately.
+                isSeekingRef.current = false;
+                setProgress(Math.max(0, audio.currentTime || 0));
+                return;
+            }
+            isSeekingRef.current = true;
+            const handleSeeked = () => {
+                audio.removeEventListener("seeked", handleSeeked);
+                isSeekingRef.current = false;
+                setProgress(Math.max(0, audio.currentTime || 0));
+                if (wasPlaying) {
+                    void audio.play().catch(() => {});
+                }
+            };
+            audio.addEventListener("seeked", handleSeeked, { once: true });
+        },
+        [clampSeekValue, isMediaReady],
+    );
+
     // Load the current track and optionally start it automatically.
     useEffect(() => {
         const audio = audioRef.current;
@@ -151,6 +268,9 @@ export function useTrackPlayer() {
             return;
         }
         audio.pause();
+        // A new source invalidates any pending seek and seek-in-flight state.
+        isSeekingRef.current = false;
+        pendingSeekRef.current = null;
         if (!currentSource) {
             audio.removeAttribute("src");
             audio.load();
@@ -164,8 +284,20 @@ export function useTrackPlayer() {
         audio.src = currentSource;
         audio.load();
         audio.volume = PLAYBACK_VOLUME;
+        // Probe range-request support (Accept-Ranges) for this source.
+        if (currentSource) {
+            void probeRangeSupport(currentSource).then((supported) => {
+                rangeSupportRef.current = supported;
+            });
+        }
         queueMicrotask(() => {
-            setProgress(0);
+            const seededProgress = pendingInitialProgressRef.current;
+            pendingInitialProgressRef.current = 0;
+            setProgress(
+                seededProgress && !shouldAutoPlay
+                    ? Math.min(seededProgress, currentTrack?.duration ?? seededProgress)
+                    : 0,
+            );
             setDuration(currentTrack?.duration ?? 0);
             if (shouldAutoPlay) {
                 playAudio();
@@ -180,7 +312,6 @@ export function useTrackPlayer() {
         const audio = audioRef.current;
         if (!audio) return;
 
-        const updateProgress = () => setProgress(audio.currentTime || 0);
         const updateDuration = () => {
             if (Number.isFinite(audio.duration) && audio.duration > 0) {
                 setDuration(audio.duration);
@@ -189,21 +320,45 @@ export function useTrackPlayer() {
         const handlePlay = () => setIsPlaying(true);
         const handlePause = () => setIsPlaying(false);
 
-        audio.addEventListener("timeupdate", updateProgress);
+        // Drive the progress UI from audio.currentTime via rAF so the
+        // slider never drifts from the real playback clock. While a
+        // seek/drag is in progress (isSeekingRef), updates are suppressed
+        // so timeupdate can't fight the scrubber.
+        let frame = 0;
+        const tick = () => {
+            if (!isSeekingRef.current) {
+                setProgress(audio.currentTime || 0);
+            }
+            frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+
         audio.addEventListener("durationchange", updateDuration);
         audio.addEventListener("loadedmetadata", updateDuration);
-        audio.addEventListener("seeked", updateProgress);
         audio.addEventListener("play", handlePlay);
         audio.addEventListener("pause", handlePause);
+
+        // Apply a seek that was requested before the media was ready.
+        const applyPendingSeek = () => {
+            if (pendingSeekRef.current === null) return;
+            if (!isMediaReady(audio)) return;
+            const target = pendingSeekRef.current;
+            pendingSeekRef.current = null;
+            seek(target);
+        };
+        audio.addEventListener("canplay", applyPendingSeek);
+        audio.addEventListener("loadedmetadata", applyPendingSeek);
+
         return () => {
-            audio.removeEventListener("timeupdate", updateProgress);
+            cancelAnimationFrame(frame);
             audio.removeEventListener("durationchange", updateDuration);
             audio.removeEventListener("loadedmetadata", updateDuration);
-            audio.removeEventListener("seeked", updateProgress);
             audio.removeEventListener("play", handlePlay);
             audio.removeEventListener("pause", handlePause);
+            audio.removeEventListener("canplay", applyPendingSeek);
+            audio.removeEventListener("loadedmetadata", applyPendingSeek);
         };
-    }, []);
+    }, [seek, isMediaReady]);
 
     const goToTrack = useCallback(
         (nextIndex: number, autoplay?: boolean) => {
@@ -268,26 +423,8 @@ export function useTrackPlayer() {
         }
     }, [currentSource, playAudio]);
 
-    const seek = useCallback(
-        (value: number) => {
-            const audio = audioRef.current;
-            const max =
-                audio && Number.isFinite(audio.duration) && audio.duration > 0
-                    ? audio.duration
-                    : duration;
-            const next = Math.min(Math.max(0, value), Math.max(0, max || value));
-            setProgress(next);
-            if (!audio) return;
-            try {
-                audio.currentTime = next;
-            } catch {
-                // Metadata may still be loading; the next timeline event will reconcile.
-            }
-        },
-        [duration],
-    );
-
     const stop = useCallback(() => {
+        isSeekingRef.current = false;
         setIsPlaying(false);
         audioRef.current?.pause();
     }, []);
@@ -304,6 +441,7 @@ export function useTrackPlayer() {
         repeatOn,
         hasTracks: tracks.length > 0,
         onSeek: seek,
+        onSeekPreview: previewSeek,
         goToPrevious: previousTrack,
         goToNext,
         togglePlay,

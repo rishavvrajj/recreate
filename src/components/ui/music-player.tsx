@@ -12,7 +12,7 @@ import {
 import { cn } from "@/lib/utils";
 import { MusicIcon, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, X } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { useCallback, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTrackPlayer } from "./use-track-player";
 
 const SKIP_BUTTON_CLASS =
@@ -87,12 +87,17 @@ function SeekBar({
     duration,
     hasTrack,
     onSeek,
+    onSeekPreview,
 }: {
     progress: number;
     duration: number;
     hasTrack: boolean;
     onSeek: (value: number) => void;
+    onSeekPreview: (value: number) => void;
 }) {
+    const isDraggingRef = useRef(false);
+    const appliedRef = useRef(false);
+
     return (
         <div className="flex flex-col gap-2">
             <div className="relative flex h-5 w-full items-center">
@@ -100,10 +105,9 @@ function SeekBar({
                     aria-hidden="true"
                     className="relative h-1.5 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-white/10"
                 >
-                    <motion.div
+                    <div
                         className="absolute inset-y-0 left-0 rounded-full bg-neutral-950 dark:bg-white"
-                        animate={{ width: `${(progress / duration) * 100}%` }}
-                        transition={{ duration: 0.25, ease: "easeOut" }}
+                        style={{ width: `${(progress / duration) * 100}%` }}
                     />
                 </div>
                 <input
@@ -113,7 +117,43 @@ function SeekBar({
                     step={1}
                     value={progress}
                     disabled={!hasTrack}
-                    onChange={(event) => onSeek(Number(event.target.value))}
+                    onPointerDown={() => {
+                        if (!hasTrack) return;
+                        isDraggingRef.current = true;
+                        appliedRef.current = false;
+                    }}
+                    onInput={(event) => {
+                        if (!hasTrack) return;
+                        const value = Number((event.target as HTMLInputElement).value);
+                        if (isDraggingRef.current) {
+                            // While dragging, only move the UI.
+                            onSeekPreview(value);
+                        } else {
+                            // Keyboard interaction: apply immediately.
+                            appliedRef.current = true;
+                            onSeek(value);
+                        }
+                    }}
+                    onChange={(event) => {
+                        if (!hasTrack || isDraggingRef.current || appliedRef.current) return;
+                        appliedRef.current = true;
+                        onSeek(Number(event.target.value));
+                    }}
+                    onPointerUp={(event) => {
+                        if (!hasTrack || !isDraggingRef.current) return;
+                        isDraggingRef.current = false;
+                        if (!appliedRef.current) {
+                            appliedRef.current = true;
+                            onSeek(Number(event.currentTarget.value));
+                        }
+                    }}
+                    onPointerCancel={(event) => {
+                        isDraggingRef.current = false;
+                        if (!appliedRef.current) {
+                            appliedRef.current = true;
+                            onSeek(Number(event.currentTarget.value));
+                        }
+                    }}
                     aria-label="Seek"
                     aria-valuetext={`${formatTime(progress)} of ${formatTime(duration)}`}
                     className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent focus-visible:outline-none [&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-thumb]:-mt-[3px] [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-neutral-950 dark:[&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-[0_0_0_1px_rgba(0,0,0,0.25)] [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:duration-200 [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-track]:bg-transparent [&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-neutral-950 dark:[&::-moz-range-thumb]:bg-white"
@@ -175,8 +215,16 @@ function ControlButton({
     );
 }
 
-export function MusicPlayer() {
-    const [isOpen, setIsOpen] = useState(false);
+export function MusicPlayer({
+    defaultOpen = false,
+    initialTrackIndex = 0,
+    initialProgress = 0,
+}: {
+    defaultOpen?: boolean;
+    initialTrackIndex?: number;
+    initialProgress?: number;
+} = {}) {
+    const [isOpen, setIsOpen] = useState(defaultOpen);
     const {
         audioRef,
         currentTrack,
@@ -188,13 +236,14 @@ export function MusicPlayer() {
         repeatOn,
         hasTracks,
         onSeek,
+        onSeekPreview,
         goToPrevious,
         goToNext,
         togglePlay,
         toggleShuffle,
         toggleRepeat,
         stop,
-    } = useTrackPlayer();
+    } = useTrackPlayer({ initialIndex: initialTrackIndex, initialProgress });
 
     const openCard = useCallback(() => setIsOpen(true), []);
     const closeCard = useCallback(() => {
@@ -360,6 +409,7 @@ export function MusicPlayer() {
                                     duration={currentDuration}
                                     hasTrack={Boolean(currentTrack)}
                                     onSeek={onSeek}
+                                    onSeekPreview={onSeekPreview}
                                 />
 
                                 <div className="flex items-center justify-center gap-5 @max-[340px]:gap-2">

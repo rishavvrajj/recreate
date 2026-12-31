@@ -34,6 +34,8 @@ const PROFILE = {
     reviews: "(35)",
 };
 
+const X_URL = "https://x.com/rishavvrajj";
+
 const ACTIONS: Action[] = [
     { id: "video", label: "Video call", Icon: Video },
     { id: "phone", label: "Phone call", Icon: Phone },
@@ -114,7 +116,15 @@ export function ContactDock() {
                         <div className="flex min-w-0 flex-1 flex-col">
                             <div className="flex min-w-0 items-center gap-1 @min-[380px]:gap-1.5">
                                 <h3 className="truncate font-display text-base font-bold leading-6 tracking-[-0.02em] text-neutral-950 dark:text-white @min-[380px]:text-lg">
-                                    {PROFILE.name}
+                                    <a
+                                        href={X_URL}
+                                        target="_blank"
+                                        rel="noreferrer noopener"
+                                        aria-label="Rishav Raj on X"
+                                        className="transition-[color] hover:text-[#1DA1F2]"
+                                    >
+                                        {PROFILE.name}
+                                    </a>
                                 </h3>
                                 <RiVerifiedBadgeFill
                                     aria-hidden="true"

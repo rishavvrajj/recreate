@@ -21,20 +21,20 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label="Toggle theme"
       className={cn(
-        "inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-neutral-100 text-neutral-700 transition-[background-color,color,transform,box-shadow] duration-200 hover:bg-neutral-200 hover:text-neutral-950 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800 dark:hover:text-white dark:focus-visible:ring-white/70",
+        "inline-flex size-9 cursor-pointer items-center justify-center rounded-full bg-neutral-100 text-neutral-700 transition-[background-color,color,transform] duration-200 hover:bg-neutral-200 hover:text-neutral-950 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:bg-white/[0.05] dark:text-neutral-300 dark:hover:bg-white/[0.1] dark:hover:text-white dark:focus-visible:ring-white/70",
         CONTROL_SHADOW,
         CONTROL_SHADOW_HOVER,
       )}
     >
       <Sun
-        size={18}
-        strokeWidth={2}
+        size={16}
+        strokeWidth={1.9}
         aria-hidden="true"
         className="hidden dark:block"
       />
       <Moon
-        size={18}
-        strokeWidth={2}
+        size={16}
+        strokeWidth={1.9}
         aria-hidden="true"
         className="block dark:hidden"
       />

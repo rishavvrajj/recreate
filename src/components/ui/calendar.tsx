@@ -20,6 +20,7 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
     useCallback,
     useEffect,
+    useId,
     useLayoutEffect,
     useRef,
     useState,
@@ -195,6 +196,11 @@ function dateKey(date: Date) {
     return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 }
 
+/** Local midnight at the start of the day after `date`. */
+function nextMidnight(date: Date) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+}
+
 function buildDays(viewDate: Date) {
     const first = startOfMonth(viewDate);
     const mondayOffset = (first.getDay() + 6) % 7;
@@ -216,9 +222,11 @@ type DateCardProps = {
     value: Date | null;
     onOpen: () => void;
     buttonRef: RefObject<HTMLButtonElement | null>;
+    controls?: string;
+    inline?: boolean;
 };
 
-export function DateCard({ value, onOpen, buttonRef }: DateCardProps) {
+export function DateCard({ value, onOpen, buttonRef, controls, inline = false }: DateCardProps) {
     const date = value ?? new Date(2000, 0, 1);
     const eyebrow = value ? getOccasion(value) : "Calendar";
 
@@ -227,7 +235,9 @@ export function DateCard({ value, onOpen, buttonRef }: DateCardProps) {
             ref={buttonRef}
             type="button"
             onClick={onOpen}
-            aria-haspopup="dialog"
+            aria-haspopup={inline ? undefined : "dialog"}
+            aria-expanded={false}
+            aria-controls={controls}
             aria-label={
                 value
                     ? `Change date, currently ${CARD_DATE_FORMAT.format(value)}`
@@ -268,20 +278,37 @@ export function DateCard({ value, onOpen, buttonRef }: DateCardProps) {
 
 type DatePickerPanelProps = {
     value: Date | null;
+    today: Date | null;
     onChange: (date: Date) => void;
     onClose: () => void;
     closeButtonRef: RefObject<HTMLButtonElement | null>;
+    panelId: string;
+    titleId: string;
     animateHighlight?: boolean;
+    /** True while the selection is still tracking the live "today" date. */
+    followToday?: boolean;
 };
 
 export function DatePickerPanel({
     value,
+    today,
     onChange,
     onClose,
     closeButtonRef,
+    panelId,
+    titleId,
     animateHighlight = true,
+    followToday = false,
 }: DatePickerPanelProps) {
-    const [viewDate, setViewDate] = useState(() => startOfMonth(value ?? new Date()));
+    const [storedViewDate, setStoredViewDate] = useState(() =>
+        startOfMonth(value ?? new Date()),
+    );
+    const [hasNavigated, setHasNavigated] = useState(false);
+    // While the selection follows "today" and the user has not paged away,
+    // derive the visible month from today so a midnight rollover into a new
+    // month or year brings the grid along automatically.
+    const viewDate =
+        followToday && !hasNavigated && today ? startOfMonth(today) : storedViewDate;
     // Follow the month being viewed so the season icon (and highlight theme)
     // changes as the user steps through months, before a date is picked.
     const season = getSeason(viewDate);
@@ -295,25 +322,30 @@ export function DatePickerPanel({
         : -1;
     const selectedRow = selectedIndex >= 0 ? Math.floor(selectedIndex / 7) : -1;
     const selectedCol = selectedIndex >= 0 ? selectedIndex % 7 : -1;
-    const today = new Date();
 
     const moveMonth = (offset: number) => {
-        setViewDate(
-            (current) => new Date(current.getFullYear(), current.getMonth() + offset, 1),
+        setStoredViewDate(
+            new Date(viewDate.getFullYear(), viewDate.getMonth() + offset, 1),
         );
+        setHasNavigated(true);
     };
 
     const selectDay = (day: Date) => {
+        // Hold the visible month where it is once the selection stops
+        // tracking today, even if a rollover moved the grid a moment ago.
+        if (followToday && !hasNavigated) {
+            setStoredViewDate(viewDate);
+        }
         onChange(day);
     };
 
     return (
-        <div className="p-4 text-neutral-950 dark:text-neutral-100">
+        <div id={panelId} className="p-4 text-neutral-950 dark:text-neutral-100">
             <div className="flex items-center justify-between gap-1 @min-[350px]:gap-2">
                 <div className={cn("flex min-w-0 items-center", PANEL_ICON_CENTER_LEFT, PANEL_SEASON_GAP)}>
                     <SeasonBadge date={viewDate} open />
                     <h2
-                        id="date-picker-title"
+                        id={titleId}
                         className="min-w-0 truncate font-display text-[15px] font-semibold leading-6 tracking-[-0.01em] text-neutral-950 dark:text-neutral-100 sm:text-base @max-[309px]:text-[13px] @max-[289px]:text-xs"
                         aria-live="polite"
                     >
@@ -348,12 +380,14 @@ export function DatePickerPanel({
                         type="button"
                         onClick={onClose}
                         aria-label="Close date picker"
+                        aria-expanded={true}
+                        aria-controls={panelId}
                         whileHover={{ scale: 1.06 }}
                         whileTap={{ scale: 0.94 }}
                         transition={HOVER_TRANSITION}
-                        className={cn(CLOSE_BUTTON_CLASS, POPUP_SHADOW)}
+                        className={cn(CLOSE_BUTTON_CLASS, POPUP_SHADOW, "ml-2 @max-[289px]:ml-1")}
                     >
-                        <X size={16} strokeWidth={2.25} aria-hidden="true" />
+                        <X size={16} strokeWidth={2} aria-hidden="true" />
                     </motion.button>
                 </div>
             </div>
@@ -410,7 +444,7 @@ export function DatePickerPanel({
                         >
                             {row.map((day) => {
                                 const isSelected = value ? isSameDay(day, value) : false;
-                                const isToday = isSameDay(day, today);
+                                const isToday = today ? isSameDay(day, today) : false;
                                 const isCurrentMonth =
                                     day.getMonth() === viewDate.getMonth() &&
                                     day.getFullYear() === viewDate.getFullYear();
@@ -422,7 +456,7 @@ export function DatePickerPanel({
                                         role="gridcell"
                                         onClick={() => selectDay(day)}
                                         aria-label={DAY_FORMAT.format(day)}
-                                        aria-pressed={isSelected}
+                                        aria-selected={isSelected}
                                         aria-current={isToday ? "date" : undefined}
                                         whileHover={{ scale: 1.06 }}
                                         whileTap={{ scale: 0.94 }}
@@ -460,20 +494,84 @@ export function DatePickerPanel({
     );
 }
 
-export function Calendar() {
-    const [selectedDate, setSelectedDate] = useState<Date | null>(null);
-    const [isOpen, setIsOpen] = useState(false);
+export function Calendar({
+    inline = false,
+    initialDate,
+    defaultOpen = true,
+}: {
+    inline?: boolean;
+    initialDate?: Date;
+    defaultOpen?: boolean;
+} = {}) {
+    const panelId = useId();
+    const titleId = `${panelId}-title`;
+    const [selectedDate, setSelectedDate] = useState<Date | null>(() => initialDate ?? null);
+    const [today, setToday] = useState<Date | null>(null);
+    // Without an explicit initialDate the calendar opens on the live date and
+    // keeps following it day after day until the user picks a day themselves.
+    const [followToday, setFollowToday] = useState(initialDate === undefined);
+    const [isOpen, setIsOpen] = useState(defaultOpen);
     const [highlightReady, setHighlightReady] = useState(false);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
     const restoreFocusRef = useRef(false);
+    const focusCloseRef = useRef(false);
+    const followTodayRef = useRef(followToday);
+
+    useEffect(() => {
+        followTodayRef.current = followToday;
+    }, [followToday]);
 
     useIsomorphicLayoutEffect(() => {
-        setSelectedDate((current) => current ?? new Date());
+        const now = new Date();
+        setToday(now);
+        setSelectedDate((current) => current ?? now);
+    }, []);
+
+    // Keep "today" accurate while the page stays open: refresh at local
+    // midnight (and when a backgrounded tab becomes visible again).
+    useEffect(() => {
+        let timer: number | undefined;
+
+        const syncToday = () => {
+            const now = new Date();
+            setToday((previous) =>
+                previous && isSameDay(previous, now) ? previous : now,
+            );
+            if (followTodayRef.current) {
+                setSelectedDate((previous) =>
+                    previous && isSameDay(previous, now) ? previous : now,
+                );
+            }
+        };
+
+        const scheduleMidnight = () => {
+            const now = new Date();
+            // A tiny buffer guarantees the callback lands on the new day.
+            const delay = nextMidnight(now).getTime() - now.getTime() + 50;
+            timer = window.setTimeout(() => {
+                syncToday();
+                scheduleMidnight();
+            }, delay);
+        };
+
+        const handleVisibility = () => {
+            if (document.visibilityState === "visible") syncToday();
+        };
+
+        scheduleMidnight();
+        document.addEventListener("visibilitychange", handleVisibility);
+        window.addEventListener("focus", handleVisibility);
+        return () => {
+            if (timer !== undefined) window.clearTimeout(timer);
+            document.removeEventListener("visibilitychange", handleVisibility);
+            window.removeEventListener("focus", handleVisibility);
+        };
     }, []);
 
     const openPicker = useCallback(() => {
         restoreFocusRef.current = false;
+        focusCloseRef.current = true;
         setHighlightReady(false);
         setIsOpen(true);
     }, []);
@@ -485,12 +583,27 @@ export function Calendar() {
     }, []);
 
     const handleChange = useCallback((date: Date) => {
+        setFollowToday(false);
         setSelectedDate(date);
     }, []);
 
     useEffect(() => {
         if (!isOpen) return;
 
+        // Escape collapses the picker, matching the close button.
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key !== "Escape") return;
+            event.preventDefault();
+            closePicker();
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [isOpen, closePicker]);
+
+    useEffect(() => {
+        if (!isOpen || !focusCloseRef.current) return;
+
+        focusCloseRef.current = false;
         const frame = requestAnimationFrame(() => {
             closeButtonRef.current?.focus({ preventScroll: true });
         });
@@ -521,8 +634,12 @@ export function Calendar() {
         <MotionConfig reducedMotion="user">
             <div
                 className={cn(
-                    "fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-                    isOpen ? "pointer-events-auto" : "pointer-events-none",
+                    inline
+                        ? "relative flex w-full items-center justify-center"
+                        : cn(
+                              "fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+                              isOpen ? "pointer-events-auto" : "pointer-events-none",
+                          ),
                 )}
             >
                 <motion.div
@@ -542,11 +659,12 @@ export function Calendar() {
                             ? undefined
                             : { scale: 0.985, transition: HOVER_TRANSITION }
                     }
-                    role={isOpen ? "dialog" : undefined}
-                    aria-modal={isOpen ? true : undefined}
-                    aria-labelledby={isOpen ? "date-picker-title" : undefined}
+                    role={isOpen ? (inline ? "region" : "dialog") : undefined}
+                    aria-modal={isOpen && !inline ? true : undefined}
+                    aria-labelledby={isOpen && selectedDate ? titleId : undefined}
                     className={cn(
-                        "group pointer-events-auto relative my-auto w-full max-w-sm overflow-hidden",
+                        "group @container relative w-full max-w-sm overflow-hidden",
+                        inline ? (isOpen ? "z-30" : "z-10") : "pointer-events-auto my-auto",
                         CARD_SURFACE,
                         POPUP_SHADOW,
                         CARD_TRANSITION,
@@ -578,13 +696,25 @@ export function Calendar() {
                                     transition: { duration: 0.14, ease: "easeOut" },
                                 }}
                             >
-                                <DatePickerPanel
-                                    value={selectedDate}
-                                    onChange={handleChange}
-                                    onClose={closePicker}
-                                    closeButtonRef={closeButtonRef}
-                                    animateHighlight={highlightReady}
-                                />
+                                {selectedDate ? (
+                                    <DatePickerPanel
+                                        value={selectedDate}
+                                        today={today}
+                                        onChange={handleChange}
+                                        onClose={closePicker}
+                                        closeButtonRef={closeButtonRef}
+                                        panelId={panelId}
+                                        titleId={titleId}
+                                        animateHighlight={highlightReady}
+                                        followToday={followToday}
+                                    />
+                                ) : (
+                                    <div
+                                        id={panelId}
+                                        className="h-[400px]"
+                                        aria-hidden="true"
+                                    />
+                                )}
                             </motion.div>
                         ) : (
                             <motion.div
@@ -607,6 +737,8 @@ export function Calendar() {
                                     value={selectedDate}
                                     onOpen={openPicker}
                                     buttonRef={triggerRef}
+                                    controls={panelId}
+                                    inline={inline}
                                 />
                             </motion.div>
                         )}

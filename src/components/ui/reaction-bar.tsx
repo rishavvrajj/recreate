@@ -92,8 +92,13 @@ const ICON_HOVER =
 
 // Slightly lifted dark-neutral fill so the controls sit above the stage like
 // the reference, while keeping the light card system's white surface.
-const CONTROL_SURFACE = cn(CARD_SURFACE, "dark:bg-neutral-800/90");
-const CONTROL_HOVER = "hover:bg-neutral-100 dark:hover:bg-neutral-700/70";
+const CONTROL_SURFACE = cn(CARD_SURFACE, "dark:bg-neutral-800");
+const CONTROL_HOVER = "hover:bg-neutral-100 dark:hover:bg-neutral-700";
+// The like/dislike group sits on a solid, slightly recessed tray so both
+// buttons keep an opaque surface even when neither is hovered.
+const PILL_TRAY_SURFACE = "bg-neutral-100 dark:bg-neutral-900";
+const PILL_SECTION_SURFACE =
+    "pointer-events-none absolute inset-0 rounded-full bg-white transition-colors duration-200 ease-out group-hover:bg-neutral-50 dark:bg-neutral-800 dark:group-hover:bg-neutral-700";
 
 const CIRCLE_BUTTON_CLASS = cn(
     "group relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,color,box-shadow] duration-200 ease-out",
@@ -357,7 +362,7 @@ export function ReactionBar() {
                         className={cn(
                             "relative flex shrink-0 items-center gap-1 rounded-full p-1.5 transition-[background-color,box-shadow] duration-300 ease-out",
                             BAR_HEIGHT,
-                            CONTROL_SURFACE,
+                            PILL_TRAY_SURFACE,
                             POPUP_SHADOW,
                         )}
                         onPointerLeave={() => setHoveredPill(null)}
@@ -374,7 +379,7 @@ export function ReactionBar() {
                             }}
                             transition={pillTransition}
                             className={cn(
-                                "pointer-events-none absolute left-0 top-0 rounded-full transition-colors duration-200 ease-out",
+                                "pointer-events-none absolute left-0 top-0 z-[1] rounded-full transition-colors duration-200 ease-out",
                                 pillSolid
                                     ? "bg-[#1DA1F2]"
                                     : "bg-[#1DA1F2]/10 dark:bg-[#1DA1F2]/15",
@@ -398,6 +403,7 @@ export function ReactionBar() {
                                     : "text-neutral-950 dark:text-white",
                             )}
                         >
+                            <span aria-hidden="true" className={PILL_SECTION_SURFACE} />
                             <span
                                 aria-hidden="true"
                                 className={cn(
@@ -453,6 +459,7 @@ export function ReactionBar() {
                                     : "text-neutral-950 dark:text-white",
                             )}
                         >
+                            <span aria-hidden="true" className={PILL_SECTION_SURFACE} />
                             <span
                                 aria-hidden="true"
                                 className={cn(
