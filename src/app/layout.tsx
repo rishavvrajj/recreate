@@ -16,31 +16,31 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Study Series — Interfaces I admire, studied and rebuilt",
+  title: "wabi",
   description:
-    "I reverse‑engineer designs I like and rebuild them to learn. 19‑year‑old full‑stack developer using business analysis, product design, and engineering to craft simple, personal tools.",
+    "I rebuild interfaces I admire to learn how they work. A 19-year-old developer blending analysis, design and engineering to make simple, personal tools.",
   openGraph: {
     type: "website",
     locale: "en_US",
     url: "https://recreate-murex.vercel.app",
-    siteName: "Rishav Raj",
-    title: "Rishav Raj — reverse‑engineering designs to learn",
+    siteName: "wabi",
+    title: "wabi",
     description:
-      "I reverse‑engineer designs I like and rebuild them to learn. 19‑year‑old full‑stack developer using business analysis, product design, and engineering to craft simple, personal tools.",
+      "I rebuild interfaces I admire to learn how they work. A 19-year-old developer blending analysis, design and engineering to make simple, personal tools.",
     images: [
       {
         url: "/openGraph.png",
         width: 1200,
         height: 630,
-        alt: "rishav — reverse‑engineering designs to learn",
+        alt: "wabi",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Rishav Raj — reverse‑engineering designs to learn",
+    title: "wabi",
     description:
-      "I reverse‑engineer designs I like and rebuild them to learn. 19‑year‑old full‑stack developer using business analysis, product design, and engineering to craft simple, personal tools.",
+      "I rebuild interfaces I admire to learn how they work. A 19-year-old developer blending analysis, design and engineering to make simple, personal tools.",
     images: ["/openGraph.png"],
     creator: "@rishavvrajj",
   },
