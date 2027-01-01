@@ -26,12 +26,12 @@ export const metadata: Metadata = {
     siteName: "wabi",
     title: "wabi",
     description:
-      "I rebuild interfaces I admire to learn how they work. A 19-year-old developer blending analysis, design and engineering to make simple, personal tools.",
+      "A 19-year-old developer blending analysis, design and engineering to make simple, personal tools.",
     images: [
       {
-        url: "/openGraph.png",
-        width: 1200,
-        height: 630,
+        url: "/openGraph.jpg",
+        width: 1914,
+        height: 822,
         alt: "wabi",
       },
     ],
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
     title: "wabi",
     description:
       "I rebuild interfaces I admire to learn how they work. A 19-year-old developer blending analysis, design and engineering to make simple, personal tools.",
-    images: ["/openGraph.png"],
+    images: ["/openGraph.jpg"],
     creator: "@rishavvrajj",
   },
   keywords: [
@@ -76,7 +76,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col bg-background font-sans text-foreground">
-        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="dark"
+          enableSystem={false}
+        >
           {children}
         </ThemeProvider>
       </body>
